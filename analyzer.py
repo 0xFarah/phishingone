@@ -75,7 +75,7 @@ URGENCY_WORDS = [
     r"expir\w+", r"suspend\w*", r"final notice", r"last warning",
     r"within 24 hours", r"limited time", r"deadline", r"as soon as possible",
     "عاجل", "فورا", "فوراً", "تحذير", "موقوف", "تعليق",
-    # German, French, Spanish, Portuguese, Dutch (added in version 2)
+    # German, French, Spanish, Portuguese, Dutch
     "dringend", "sofort", "letzte warnung", "gesperrt",
     "immédiatement", "dernier avertissement", "action requise", "sous 24 heures",
     "inmediatamente", "acción requerida", "últimas horas",
@@ -89,7 +89,7 @@ CREDENTIAL_WORDS = [
     r"bank account", r"credit card", r"security alert", r"unusual activity",
     r"your account",
     "كلمة المرور", "تسجيل الدخول", "تحقق", "تأكيد", "حسابك", "بطاقة",
-    # German, French, Spanish, Portuguese, Dutch (added in version 2)
+    # German, French, Spanish, Portuguese, Dutch
     "passwort", "kennwort", "zugangsdaten", "bestätigen sie", "ihr konto",
     "mot de passe", "vérifier", "confirmez", "identifiants", "votre compte",
     "contraseña", "verificar", "confirme su", "iniciar sesión", "su cuenta", "credenciales",
