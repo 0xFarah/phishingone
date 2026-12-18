@@ -34,6 +34,7 @@ WEIGHTS = {
     "punycode_link": 3,
     "shortener_link": 2,
     "many_subdomains": 1,
+    "link_text_mismatch": 2,
     "risky_attachment": 3,
     "double_extension": 4,
     "word": 1,          # per distinct urgency or credential word
@@ -73,6 +74,12 @@ URGENCY_WORDS = [
     r"expir\w+", r"suspend\w*", r"final notice", r"last warning",
     r"within 24 hours", r"limited time", r"deadline", r"as soon as possible",
     "عاجل", "فورا", "فوراً", "تحذير", "موقوف", "تعليق",
+    # German, French, Spanish, Portuguese, Dutch (added in version 2)
+    "dringend", "sofort", "letzte warnung", "gesperrt",
+    "immédiatement", "dernier avertissement", "action requise", "sous 24 heures",
+    "inmediatamente", "acción requerida", "últimas horas",
+    "imediatamente", "ação necessária", "prazo",
+    "onmiddellijk", "verloopt", "geblokkeerd",
 ]
 
 CREDENTIAL_WORDS = [
@@ -81,6 +88,12 @@ CREDENTIAL_WORDS = [
     r"bank account", r"credit card", r"security alert", r"unusual activity",
     r"your account",
     "كلمة المرور", "تسجيل الدخول", "تحقق", "تأكيد", "حسابك", "بطاقة",
+    # German, French, Spanish, Portuguese, Dutch (added in version 2)
+    "passwort", "kennwort", "zugangsdaten", "bestätigen sie", "ihr konto",
+    "mot de passe", "vérifier", "confirmez", "identifiants", "votre compte",
+    "contraseña", "verificar", "confirme su", "iniciar sesión", "su cuenta", "credenciales",
+    "senha", "verifique", "confirme seus", "sua conta", "credenciais",
+    "wachtwoord", "bevestig uw", "uw account", "inloggen",
 ]
 
 T_ATTACHMENT = "T1566.001"
@@ -274,6 +287,28 @@ def check_links(msg, findings):
     return urls
 
 
+def check_link_text(msg, findings):
+    # A link can show one address and go to another, like
+    # <a href="http://evil.ru/x">www.mybank.com</a>. The reader trusts what they
+    # see, so this is a classic trick. I only look at links where the visible
+    # text itself looks like a web address.
+    plain, html_parts = body_parts(msg)
+    pattern = r"(?is)<a\s[^>]*?href\s*=\s*[\"']([^\"']+)[\"'][^>]*>(.*?)</a>"
+    mismatches = []
+    for raw in html_parts:
+        for href, inner in re.findall(pattern, raw):
+            shown = html_to_text(inner).strip()
+            if not re.match(r"^(https?://)?([a-z0-9-]+\.)+[a-z]{2,}(/\S*)?$", shown, re.I):
+                continue
+            shown_host = host_of(shown if "://" in shown else "http://" + shown)
+            real_host = host_of(html.unescape(href))
+            if shown_host and real_host and base_domain(shown_host) != base_domain(real_host):
+                mismatches.append("%s goes to %s" % (shown_host, real_host))
+    if mismatches:
+        add(findings, "Link text shows a different site than the link target", WEIGHTS["link_text_mismatch"],
+            "%d link(s), e.g. %s" % (len(mismatches), mismatches[0]), T_LINK)
+
+
 # ---------- check 3: attachments ----------
 
 def list_attachments(msg):
@@ -354,6 +389,7 @@ def analyze_file(path):
     check_sender_domains(msg, findings)
     check_authentication(msg, findings)
     urls = check_links(msg, findings)
+    check_link_text(msg, findings)
     attachments = check_attachments(msg, findings)
     check_language(msg, findings)
 
