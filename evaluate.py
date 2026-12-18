@@ -2,7 +2,8 @@
 #
 # Usage:
 #   python evaluate.py tuning     (the set I use to adjust the weights, this is the default)
-#   python evaluate.py test       (the held-out set, only run on the final weights)
+#   python evaluate.py test       (first held-out set, used for version 1 of the tool)
+#   python evaluate.py test2      (second held-out set, used for version 2 of the tool)
 #
 # "Flagged" means the verdict is SUSPICIOUS or LIKELY PHISHING.
 
@@ -40,8 +41,8 @@ def ratio(a, b):
 def main():
     sys.stdout.reconfigure(errors="replace")
     set_name = sys.argv[1] if len(sys.argv) > 1 else "tuning"
-    if set_name not in ("tuning", "test"):
-        print("Use: python evaluate.py tuning   or   python evaluate.py test")
+    if set_name not in ("tuning", "test", "test2"):
+        print("Use: python evaluate.py tuning   or   test   or   test2")
         sys.exit(1)
 
     base = os.path.join("samples", set_name)

@@ -1,9 +1,13 @@
 # Downloads the sample emails. The data is not committed to git (see .gitignore).
 #
-# Two sets are made, with different random seeds and no overlap:
+# Three sets are made, with different random seeds and no overlap:
 #   samples/tuning/  used to look at mistakes and adjust the weights
-#   samples/test/    only used once at the end, to check the final weights
+#   samples/test/    the first held-out set (used for the first version of the tool)
+#   samples/test2/   a second held-out set, added later for the second version,
+#                    because I had already looked at the results on samples/test/
 # Each set has a phishing folder and a legit folder.
+# The first two sets are picked exactly as before, so running this again gives
+# the same files. Files that are already on disk are not downloaded twice.
 
 import io
 import os
@@ -19,6 +23,8 @@ HAM_ARCHIVE = "https://spamassassin.apache.org/old/publiccorpus/20030228_easy_ha
 PER_SET = 50
 TUNING_SEED = 1
 TEST_SEED = 2
+TEST2_SEED = 3
+SET_NAMES = ("tuning", "test", "test2")
 
 HEADERS = {"User-Agent": "phishingone-student-project"}
 
@@ -38,14 +44,15 @@ def get(url):
     return r
 
 
-def pick_two_sets(names):
-    # Different seeds for the two sets. The test set is drawn only from
-    # what is left after the tuning set, so they never share a file.
-    names = sorted(names)
-    tuning = random.Random(TUNING_SEED).sample(names, PER_SET)
-    left = [n for n in names if n not in tuning]
-    test = random.Random(TEST_SEED).sample(left, PER_SET)
-    return tuning, test
+def pick_sets(names):
+    # Different seed for each set. Every set is drawn only from what is left
+    # after the earlier sets, so no file is ever in two sets.
+    left = sorted(names)
+    chosen = {}
+    for set_name, seed in (("tuning", TUNING_SEED), ("test", TEST_SEED), ("test2", TEST2_SEED)):
+        chosen[set_name] = random.Random(seed).sample(left, PER_SET)
+        left = [n for n in left if n not in chosen[set_name]]
+    return chosen
 
 
 def save(folder, files):
@@ -67,11 +74,16 @@ def get_phishing():
         print("NOTE: the contents API stops at 1000 entries, so the listing is cut off.")
         print("      The real folder is bigger. Sampling is from these first 1000 only.")
 
-    tuning, test = pick_two_sets(list(emails))
+    chosen = pick_sets(list(emails))
     result = {}
-    for set_name, names in (("tuning", tuning), ("test", test)):
+    for set_name in SET_NAMES:
         files = {}
-        for name in names:
+        for name in chosen[set_name]:
+            old = os.path.join("samples", set_name, "phishing", name)
+            if os.path.exists(old):
+                with open(old, "rb") as f:
+                    files[name] = f.read()
+                continue
             # download_url points to raw.githubusercontent.com, not the API,
             # so these downloads do not use up the API rate limit.
             files[name] = get(emails[name]).content
@@ -95,11 +107,11 @@ def get_ham():
             members[name] = m
     print("The archive has %d messages (cmds skipped)." % len(members))
 
-    tuning, test = pick_two_sets(list(members))
+    chosen = pick_sets(list(members))
     result = {}
-    for set_name, names in (("tuning", tuning), ("test", test)):
+    for set_name in SET_NAMES:
         files = {}
-        for name in names:
+        for name in chosen[set_name]:
             files[name] = tar.extractfile(members[name]).read()
         result[set_name] = files
         print("Extracted %d legit files for the %s set." % (len(files), set_name))
@@ -111,7 +123,7 @@ def main():
     phishing = get_phishing()
     ham = get_ham()
 
-    for set_name in ("tuning", "test"):
+    for set_name in SET_NAMES:
         save(os.path.join("samples", set_name, "phishing"), phishing[set_name])
         save(os.path.join("samples", set_name, "legit"), ham[set_name])
     print("Done. Files are in the samples folder.")
