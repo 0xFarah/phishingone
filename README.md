@@ -1,3 +1,5 @@
+<img alt="Farah: securing systems, building AI agents" src="https://raw.githubusercontent.com/0xFarah/0xFarah/main/assets/repo-shared.png" width="100%">
+
 # PhishingOne
 
 PhishingOne is a small command line tool that reads a raw email file and tells you if it looks like phishing, with the reasons listed one by one. It reads .eml files or plain RFC 822 text, and it works on one file or a whole folder.
