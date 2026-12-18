@@ -23,8 +23,8 @@ from urllib.parse import urlparse
 # ---------- weights and thresholds (all in one place so they are easy to change) ----------
 
 WEIGHTS = {
-    "reply_to_mismatch": 2,
-    "return_path_mismatch": 1,
+    "reply_to_mismatch": 1,
+    "return_path_mismatch": 0,   # shown in the report but adds no points (see tuning notes)
     "spf_fail": 2,
     "spf_softfail": 1,
     "spf_permerror": 1,
@@ -41,8 +41,12 @@ WEIGHTS = {
 WORD_CAP = 3            # most points one word group can give
 MANY_SUBDOMAINS = 3     # this many subdomains or more counts as "many"
 
-SUSPICIOUS_AT = 3
-PHISHING_AT = 6
+# Tuning notes: first version had reply_to 2, return_path 1, thresholds 3 and 6.
+# Mailing lists change Reply-To and Return-Path all the time, so a mismatch alone
+# was giving false alarms on normal list mail. I lowered those weights and
+# lowered both thresholds by one, because the scores moved down.
+SUSPICIOUS_AT = 2
+PHISHING_AT = 5
 
 # ---------- lists ----------
 
