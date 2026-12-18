@@ -4,6 +4,7 @@
 #   python analyzer.py samples/tuning/phishing/some_file.eml     (one file, full report)
 #   python analyzer.py samples/tuning/phishing                   (a folder, one line per file)
 #   python analyzer.py some_folder --json report.json            (also save the results)
+#   python analyzer.py some_folder --html report.html            (a report to open in a browser)
 #
 # Every check adds a small weight to the score. The score decides the verdict.
 
@@ -442,6 +443,48 @@ def print_report(r):
         print("MITRE ATT&CK: " + ", ".join("%s (%s)" % (t, ATTACK_NAMES[t]) for t in r["attack"]))
 
 
+def write_html(results, path):
+    # Everything from the email goes through html.escape. The email is untrusted,
+    # so a subject like <script>... must show as text and never run in the report.
+    e = html.escape
+    page = ["<!DOCTYPE html><html><head><meta charset='utf-8'><title>PhishingOne report</title>",
+            "<style>body{font-family:sans-serif;margin:2em;max-width:60em}",
+            "table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:4px 8px;text-align:left}",
+            ".LOW{color:#176b2c}.SUS{color:#a35a00}.PHI{color:#b3261e}",
+            "code{font-size:0.85em}</style></head><body>",
+            "<h1>PhishingOne report</h1>"]
+
+    css = {"LOW RISK": "LOW", "SUSPICIOUS": "SUS", "LIKELY PHISHING": "PHI"}
+    page.append("<table><tr><th>Score</th><th>Verdict</th><th>File</th></tr>")
+    for i, r in enumerate(results):
+        page.append("<tr><td>%d</td><td class='%s'>%s</td><td><a href='#m%d'>%s</a></td></tr>" % (
+            r["score"], css[r["verdict"]], e(r["verdict"]), i, e(os.path.basename(r["file"]))))
+    page.append("</table>")
+
+    for i, r in enumerate(results):
+        page.append("<h2 id='m%d'>%s</h2>" % (i, e(os.path.basename(r["file"]))))
+        page.append("<p>From: %s<br>Subject: %s<br>Score: %d, <b class='%s'>%s</b>, links found: %d</p>" % (
+            e(r["from"]), e(r["subject"]), r["score"], css[r["verdict"]], e(r["verdict"]), r["link_count"]))
+        if r["findings"]:
+            page.append("<table><tr><th>Points</th><th>Finding</th><th>Detail</th><th>ATT&amp;CK</th></tr>")
+            for f in r["findings"]:
+                page.append("<tr><td>+%d</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+                    f["weight"], e(f["name"]), e(f["detail"]), e(f["attack"] or "")))
+            page.append("</table>")
+        else:
+            page.append("<p>No findings.</p>")
+        if r["attachments"]:
+            page.append("<table><tr><th>Attachment</th><th>Bytes</th><th>SHA-256</th></tr>")
+            for a in r["attachments"]:
+                page.append("<tr><td>%s</td><td>%d</td><td><code>%s</code></td></tr>" % (
+                    e(a["name"]), a["size"], a["sha256"]))
+            page.append("</table>")
+    page.append("</body></html>")
+
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\n".join(page))
+
+
 def main():
     # Emails can hold Arabic or odd characters that the Windows console cannot show.
     # This makes them print as "?" instead of crashing.
@@ -450,6 +493,7 @@ def main():
     parser = argparse.ArgumentParser(description="PhishingOne: check an email for phishing signs")
     parser.add_argument("path", help="an .eml file or a folder of emails")
     parser.add_argument("--json", metavar="FILE", help="also save the results to a JSON file")
+    parser.add_argument("--html", metavar="FILE", help="also save a report you can open in a browser")
     args = parser.parse_args()
 
     if os.path.isdir(args.path):
@@ -482,6 +526,10 @@ def main():
         with open(args.json, "w", encoding="utf-8") as f:
             json.dump(results, f, indent=2)
         print("Saved " + args.json)
+
+    if args.html:
+        write_html(results, args.html)
+        print("Saved " + args.html)
 
 
 if __name__ == "__main__":

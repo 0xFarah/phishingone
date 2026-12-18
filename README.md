@@ -52,9 +52,10 @@ Everything uses the Python 3 standard library. The only extra package is request
 3. Analyze one email: `python analyzer.py samples/tuning/phishing/sample-10197.eml`
 4. Analyze a folder, one line per email: `python analyzer.py samples/tuning/phishing`
 5. Save the results as JSON too: `python analyzer.py samples/tuning/legit --json report.json`
-6. Run the evaluation: `python evaluate.py tuning`, `python evaluate.py test` or `python evaluate.py test2`
+6. Make a report you can open in a browser: `python analyzer.py samples/tuning/phishing --html report.html`
+7. Run the evaluation: `python evaluate.py tuning`, `python evaluate.py test` or `python evaluate.py test2`
 
-get_data.py downloads the emails and never stores them in git. If a download fails it prints the error and stops, so it never replaces missing data with anything made up. The evaluation also writes evaluation.csv. Note that these are real phishing emails with live links, so read the output and do not open the files in a mail client.
+get_data.py downloads the emails and never stores them in git. If a download fails it prints the error and stops, so it never replaces missing data with anything made up. The evaluation also writes evaluation.csv. In the HTML report everything that comes from the email is escaped, because an email is untrusted input and a subject line must never run as code in the page. Note that these are real phishing emails with live links, so read the output and do not open the files in a mail client.
 
 ## Results
 
@@ -119,4 +120,3 @@ Smaller gaps. The domain comparison uses the last two labels instead of a real p
 - Real language detection and word lists checked by native speakers, since non-English phishing was a big share of the misses.
 - Modern legitimate emails in the evaluation, ideally from a real mailbox with consent, to fix the 2002 and 2003 bias.
 - More samples per set, so the percentages are not moved so much by one email.
-- An HTML report with the findings, the attachment table and the ATT&CK mapping, which would be easier to hand to someone than console output.

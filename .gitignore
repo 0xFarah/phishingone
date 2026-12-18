@@ -1,6 +1,7 @@
 samples/
 evaluation.csv
 report.json
+report.html
 .venv/
 .env
 __pycache__/
